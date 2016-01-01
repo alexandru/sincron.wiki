@@ -24,7 +24,7 @@ and use it safely, plus you've got the whole boxing/unboxing overhead.
 
 One problem is that all of these classes do not share a common
 interface and there's no reason for why they shouldn't. See the
-[Atomic[T]](atomic/jvm/src/main/scala/asterix/atomic/Atomic.scala), [AtomicNumber[T]](atomic/jvm/src/main/scala/asterix/atomic/AtomicNumber.scala) and [BlockableAtomic[T]](atomic/jvm/src/main/scala/asterix/concurrent/atomic/BlockableAtomic.scala) traits.
+[Atomic[T]](../blob/master/atomic/jvm/src/main/scala/asterix/atomic/Atomic.scala), [AtomicNumber[T]](../blob/master/atomic/jvm/src/main/scala/asterix/atomic/AtomicNumber.scala) and [BlockableAtomic[T]](../blob/master/atomic/jvm/src/main/scala/asterix/concurrent/atomic/BlockableAtomic.scala) traits.
 
 ```scala
 import asterix.atomic.Atomic
@@ -273,16 +273,16 @@ BigDecimal. For Scala's primitives the logic has been optimized to bypass
 ### Code duplication
 
 All classes are final, to avoid the resolution overhead of virtual methods. The 
-[AtomicBuilder](atomic/jvm/src/main/scala/asterix/atomic/AtomicBuilder.scala) mechanism
+[AtomicBuilder](../blob/master/atomic/jvm/src/main/scala/asterix/atomic/AtomicBuilder.scala) mechanism
 for constructing references, means that you can let the compiler infer the most efficient atomic reference type
 for the values you want, also avoiding the overhead associated with polymorphism.
 
-In order to avoid overhead, there's a lot of code-duplication going on, therefore the code itself is not very DRY. Thankfully [we can test it in bulk](atomic/shared/src/main/scala/asterix/atomic/), thanks to the shared interfaces.
+In order to avoid overhead, there's a lot of code-duplication going on, therefore the code itself is not very DRY. Thankfully [we can test it in bulk](../blob/master/atomic/shared/src/main/scala/asterix/atomic/), thanks to the shared interfaces.
 
 ### Cache-padded versions for avoiding the false sharing problem
 
 In order to reduce cache contention, cache-padded versions for all Atomic classes are provided in the
-[asterix.atomic.padded](atomic/jvm/src/main/scala/asterix/atomic/padded/) package.
+[asterix.atomic.padded](../blob/master/atomic/jvm/src/main/scala/asterix/atomic/padded/) package.
 
 For reference on what that means, see:
 

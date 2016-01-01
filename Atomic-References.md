@@ -24,7 +24,7 @@ and use it safely, plus you've got the whole boxing/unboxing overhead.
 
 One problem is that all of these classes do not share a common
 interface and there's no reason for why they shouldn't. See the
-[Atomic[T]](../atomic/jvm/src/main/scala/asterix/atomic/Atomic.scala), [AtomicNumber[T]](../atomic/jvm/src/main/scala/asterix/atomic/AtomicNumber.scala) and [BlockableAtomic[T]](../atomic/jvm/src/main/scala/asterix/concurrent/atomic/BlockableAtomic.scala) traits.
+[Atomic[T]](atomic/jvm/src/main/scala/asterix/atomic/Atomic.scala), [AtomicNumber[T]](atomic/jvm/src/main/scala/asterix/atomic/AtomicNumber.scala) and [BlockableAtomic[T]](atomic/jvm/src/main/scala/asterix/concurrent/atomic/BlockableAtomic.scala) traits.
 
 ```scala
 import asterix.atomic.Atomic
@@ -273,16 +273,16 @@ BigDecimal. For Scala's primitives the logic has been optimized to bypass
 ### Code duplication
 
 All classes are final, to avoid the resolution overhead of virtual methods. The 
-[AtomicBuilder](../atomic/jvm/src/main/scala/asterix/atomic/AtomicBuilder.scala) mechanism
+[AtomicBuilder](atomic/jvm/src/main/scala/asterix/atomic/AtomicBuilder.scala) mechanism
 for constructing references, means that you can let the compiler infer the most efficient atomic reference type
 for the values you want, also avoiding the overhead associated with polymorphism.
 
-In order to avoid overhead, there's a lot of code-duplication going on, therefore the code itself is not very DRY. Thankfully [we can test it in bulk](../atomic/shared/src/main/scala/asterix/atomic/), thanks to the shared interfaces.
+In order to avoid overhead, there's a lot of code-duplication going on, therefore the code itself is not very DRY. Thankfully [we can test it in bulk](atomic/shared/src/main/scala/asterix/atomic/), thanks to the shared interfaces.
 
 ### Cache-padded versions for avoiding the false sharing problem
 
 In order to reduce cache contention, cache-padded versions for all Atomic classes are provided in the
-[asterix.atomic.padded](../atomic/jvm/src/main/scala/asterix/atomic/padded/) package.
+[asterix.atomic.padded](atomic/jvm/src/main/scala/asterix/atomic/padded/) package.
 
 For reference on what that means, see:
 
@@ -301,4 +301,4 @@ val ref = Atomic(1)
 
 Atomic references in `java.util.concurrent.atomic` are actually built on top of functionality provided by `sun.misc.Unsafe`. This package is not part of the public API of Java SE.
 
-In light of the cache-padded versions, the implementations of Asterix's Atomic references has switched from boxing Java's atomic reference classes to using `sun.misc.Unsafe` directly. A helper is now provided in [asterix.misc.Unsafe](../atomic/jvm/src/main/scala/asterix/misc/Unsafe.scala) to access that functionality (normally you can't instantiate `sun.misc.Directly`). `asterix.misc.Unsafe` should be compatible with Android too. As a result, Asterix's implementation should have no overhead over Java's implementations.
+In light of the cache-padded versions, the implementations of Asterix's Atomic references has switched from boxing Java's atomic reference classes to using `sun.misc.Unsafe` directly. A helper is now provided in [asterix.misc.Unsafe](atomic/jvm/src/main/scala/asterix/misc/Unsafe.scala) to access that functionality (normally you can't instantiate `sun.misc.Directly`). `asterix.misc.Unsafe` should be compatible with Android too. As a result, Asterix's implementation should have no overhead over Java's implementations.

@@ -277,7 +277,7 @@ All classes are final, to avoid the resolution overhead of virtual methods. The
 for constructing references, means that you can let the compiler infer the most efficient atomic reference type
 for the values you want, also avoiding the overhead associated with polymorphism.
 
-In order to avoid overhead, there's a lot of code-duplication going on, therefore the code itself is not very DRY. Thankfully [we can test it in bulk](../blob/master/atomic/shared/src/main/scala/asterix/atomic/), thanks to the shared interfaces.
+In order to avoid overhead, there's a lot of code-duplication going on, therefore the code itself is not very DRY. Thankfully [we can test it in bulk](../blob/master/atomic/shared/src/test/scala/asterix/atomic/), thanks to the shared interfaces.
 
 ### Cache-padded versions for avoiding the false sharing problem
 

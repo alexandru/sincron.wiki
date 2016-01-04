@@ -1,5 +1,3 @@
-# Cancelable
-
 Scala is missing a general purpose `Cancelable` for canceling
 running computations, for closing connections, etc. Java does
 have the `Closable` interface, but it is related to I/O.

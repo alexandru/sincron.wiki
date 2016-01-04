@@ -1,4 +1,4 @@
-Scalax's Schedulers and [[Cancelables]] are inspired by .NET's
+Scalax's `Scheduler` and [[Cancelable]] are inspired by .NET's
 [Reactive Extensions](https://rx.codeplex.com/) and Netflix's
 [RxJava](https://github.com/Netflix/RxJava) and are cross-compiled to
 [Scala.js](scala-js.org) for also targeting JavaScript runtimes.

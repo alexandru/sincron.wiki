@@ -1,4 +1,4 @@
-Available pages:
+Topics:
 
 - [[Atomic References]]
 - [[Cancelable]]

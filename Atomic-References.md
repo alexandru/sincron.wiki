@@ -24,14 +24,21 @@ and use it safely, plus you've got the whole boxing/unboxing overhead.
 
 One problem is that all of these classes do not share a common
 interface and there's no reason for why they shouldn't. See the
-[Atomic[T]](../blob/master/atomic/jvm/src/main/scala/asterix/atomic/Atomic.scala), [AtomicNumber[T]](../blob/master/atomic/jvm/src/main/scala/asterix/atomic/AtomicNumber.scala) and [BlockableAtomic[T]](../blob/master/atomic/jvm/src/main/scala/asterix/concurrent/atomic/BlockableAtomic.scala) traits.
+[Atomic[T]](https://github.com/monifu/scalax/blob/v0.3/atomic/jvm/src/main/scala/scalax/concurrent/atomic/Atomic.scala), 
+[AtomicNumber[T]](https://github.com/monifu/scalax/blob/v0.3/atomic/jvm/src/main/scala/scalax/concurrent/atomic/AtomicNumber.scala) 
+and [BlockableAtomic[T]](https://github.com/monifu/scalax/blob/v0.3/atomic/jvm/src/main/scala/scalax/concurrent/atomic/BlockableAtomic.scala) traits.
 
 ```scala
-import asterix.atomic.Atomic
+import scalax.concurrent.atomic.Atomic
 
-val refInt: Atomic[Int] = Atomic(0)
-val refLong: Atomic[Long] = Atomic(0L)
-val refString: Atomic[String] = Atomic("hello")
+val refInt1: Atomic[Int] = Atomic(0)
+val refInt2: AtomicInt = Atomic(0)
+
+val refLong1: Atomic[Long] = Atomic(0L)
+val refLong2: AtomicLong = Atomic(0L)
+
+val refString1: Atomic[String] = Atomic("hello")
+val refString2: AtomicAny[String] = Atomic("hello")
 ```
 
 ### Working with Numbers
@@ -48,7 +55,7 @@ In Scala, thanks to the
 type-class, we can do this:
 
 ```scala 
-scala> import asterix.atomic.Atomic
+scala> import scalax.concurrent.atomic.Atomic
 
 scala> val ref = Atomic(BigInt(1))
 
@@ -59,10 +66,10 @@ scala> ref.addAndGet(BigInt("329084291234234"))
 res1: scala.math.BigInt = 329084291234236
 
 scala> val ref = Atomic("hello")
-ref: asterix.atomic.AtomicAny[String] = Atomic(hello)
+ref: scalax.concurrent.atomic.AtomicAny[String] = Atomic(hello)
 
 scala> ref.incrementAndGet()
-<console>:12: error: value incrementAndGet is not a member of asterix.atomic.AtomicAny[String]
+<console>:12: error: value incrementAndGet is not a member of scalax.concurrent.atomic.AtomicAny[String]
               ref.incrementAndGet
                   ^
 ```
@@ -83,7 +90,7 @@ res0: Boolean = false
 ```
 
 Calling `compareAndSet` fails because when using `AtomicReference<V>`
-the equality comparisson is done by reference and it doesn't work for
+the equality comparison is done by reference and it doesn't work for
 primitives because the process of
 [Autoboxing/Unboxing](http://docs.oracle.com/javase/tutorial/java/data/autoboxing.html)
 is involved. And then there's the efficiency issue. By using an
@@ -98,10 +105,10 @@ with special care to handle overflows correctly. All this is done to avoid boxin
 for performance reasons.
 
 ```scala
-scala> import asterix.atomic.Atomic
+scala> import scalax.concurrent.atomic.Atomic
 
 scala> val ref = Atomic(0.0)
-ref: asterix.atomic.AtomicDouble = Atomic(0.0)
+ref: scalax.concurrent.atomic.AtomicDouble = Atomic(0.0)
 
 scala> ref.compareAndSet(0.0, 100.0)
 res0: Boolean = true
@@ -110,7 +117,7 @@ scala> ref.incrementAndGet
 res1: Double = 101.0
 
 scala> val ref = Atomic('a')
-ref: asterix.atomic.AtomicChar = Atomic(a)
+ref: scalax.concurrent.atomic.AtomicChar = Atomic(a)
 
 scala> ref.incrementAndGet
 res2: Char = b
@@ -126,7 +133,7 @@ to encounter the autoboxing effects:
 
 ```scala
 scala> val ref: Atomic[Double] = AtomicNumberAny(0.0)
-ref: asterix.atomic.Atomic[Double] = asterix.atomic.AtomicNumberAny@7b221307
+ref: scalax.concurrent.atomic.Atomic[Double] = scalax.concurrent.atomic.AtomicNumberAny@7b221307
 
 scala> ref.compareAndSet(0, 100)
 res0: Boolean = true
@@ -193,8 +200,8 @@ import concurrent.duration._
 
 scala> ref.waitForCompareAndSet("hello", "world", 1.second)
 java.util.concurrent.TimeoutException
-	at asterix.atomic.BlockableAtomic$.timeoutCheck(BlockableAtomic.scala:156)
-	at asterix.atomic.BlockableAtomic$class.waitForCompareAndSet(BlockableAtomic.scala:56)
+	at scalax.concurrent.atomic.BlockableAtomic$.timeoutCheck(BlockableAtomic.scala:156)
+	at scalax.concurrent.atomic.BlockableAtomic$class.waitForCompareAndSet(BlockableAtomic.scala:56)
 ```
 
 You can also block the thread waiting for a certain value:
@@ -206,7 +213,7 @@ And of course you can specify a timeout:
 ```scala
 scala> ref.waitForValue("hello", 1.second)
 java.util.concurrent.TimeoutException
-	at asterix.atomic.BlockableAtomic$.timeoutCheck(BlockableAtomic.scala:156)
+	at scalax.concurrent.atomic.BlockableAtomic$.timeoutCheck(BlockableAtomic.scala:156)
 ```
 
 You can block the thread waiting for a callback receiving the persisted value to become true:
@@ -218,7 +225,7 @@ And of course you can specify a timeout:
 ```scala
 scala> ref.waitForCondition(1.second)(_.contains("hell"))
 java.util.concurrent.TimeoutException
-	at asterix.atomic.BlockableAtomic$.timeoutCheck(BlockableAtomic.scala:156)
+	at scalax.concurrent.atomic.BlockableAtomic$.timeoutCheck(BlockableAtomic.scala:156)
 ```
 
 All these blocking calls are also interruptible, throwing an `InterruptedException` in case that happened.
@@ -252,16 +259,16 @@ specialized version, as to avoid boxing and unboxing:
 
 ```scala
 scala> val ref = Atomic(1)
-ref: asterix.atomic.AtomicInt = AtomicInt(1)
+ref: scalax.concurrent.atomic.AtomicInt = AtomicInt(1)
 
 scala> val ref = Atomic(1L)
-ref: asterix.atomic.AtomicLong = AtomicLong(1)
+ref: scalax.concurrent.atomic.AtomicLong = AtomicLong(1)
 
 scala> val ref = Atomic(true)
-ref: asterix.atomic.AtomicBoolean = AtomicBoolean(true)
+ref: scalax.concurrent.atomic.AtomicBoolean = AtomicBoolean(true)
 
 scala> val ref = Atomic("")
-ref: asterix.atomic.AtomicAny[String] = asterix.atomic.AtomicAny@1b1ce484
+ref: scalax.concurrent.atomic.AtomicAny[String] = scalax.concurrent.atomic.AtomicAny@1b1ce484
 ```
 
 Increments/decrements are done by going through the
@@ -273,16 +280,18 @@ BigDecimal. For Scala's primitives the logic has been optimized to bypass
 ### Code duplication
 
 All classes are final, to avoid the resolution overhead of virtual methods. The 
-[AtomicBuilder](../blob/master/atomic/jvm/src/main/scala/asterix/atomic/AtomicBuilder.scala) mechanism
+[AtomicBuilder](https://github.com/monifu/scalax/tree/v0.3/atomic/jvm/src/main/scala/scalax/concurrent/atomic/AtomicBuilder.scala) mechanism
 for constructing references, means that you can let the compiler infer the most efficient atomic reference type
 for the values you want, also avoiding the overhead associated with polymorphism.
 
-In order to avoid overhead, there's a lot of code-duplication going on, therefore the code itself is not very DRY. Thankfully [we can test it in bulk](../blob/master/atomic/shared/src/test/scala/asterix/atomic/), thanks to the shared interfaces.
+In order to avoid overhead, there's some code-duplication going on,
+therefore the code itself is not very DRY. 
+Thankfully we can test it in bulk, thanks to the shared interfaces.
 
 ### Cache-padded versions for avoiding the false sharing problem
 
 In order to reduce cache contention, cache-padded versions for all Atomic classes are provided in the
-[asterix.atomic.padded](../blob/master/atomic/jvm/src/main/scala/asterix/atomic/padded/) package.
+[scalax.concurrent.atomic.padded](https://github.com/monifu/scalax/tree/v0.3/atomic/jvm/src/main/scala/scalax/concurrent/atomic/padded/) package.
 
 For reference on what that means, see:
 
@@ -292,13 +301,6 @@ For reference on what that means, see:
 To use the cache-padded versions, you need to import stuff from the `padded` sub-package:
 
 ```scala
-import asterix.atomic.padded.Atomic
-
+import scalax.concurrent.atomic.padded.Atomic
 val ref = Atomic(1)
 ```
-
-### sun.misc.Unsafe
-
-Atomic references in `java.util.concurrent.atomic` are actually built on top of functionality provided by `sun.misc.Unsafe`. This package is not part of the public API of Java SE.
-
-In light of the cache-padded versions, the implementations of Asterix's Atomic references has switched from boxing Java's atomic reference classes to using `sun.misc.Unsafe` directly. A helper is now provided in [asterix.misc.Unsafe](../blob/master/atomic/jvm/src/main/scala/asterix/misc/Unsafe.scala) to access that functionality (normally you can't instantiate `sun.misc.Directly`). `asterix.misc.Unsafe` should be compatible with Android too. As a result, Asterix's implementation should have no overhead over Java's implementations.

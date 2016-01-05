@@ -68,6 +68,26 @@ A
 is a super-set of a
 [scala.concurrent.ExecutionContext](http://www.scala-lang.org/api/current/#scala.concurrent.ExecutionContext).
 
+### Full interface
+
+```scala
+trait UncaughtExceptionReporter {
+  def reportFailure(ex: Throwable): Unit
+}
+
+trait Scheduler extends ExecutionContext with UncaughtExceptionReporter {
+  // inherited
+  def execute(runnable: Runnable): Unit
+  def reportFailure(t: Throwable): Unit
+  
+  def scheduleOnce(r: Runnable): Cancelable
+  def scheduleOnce(initialDelay: Long, unit: TimeUnit, r: Runnable): Cancelable
+  def scheduleWithFixedDelay(initialDelay: Long, delay: Long, unit: TimeUnit, r: Runnable): Cancelable
+  def scheduleAtFixedRate(initialDelay: Long, period: Long, unit: TimeUnit, r: Runnable): Cancelable
+  def currentTimeMillis(): Long
+}
+```
+
 ### Initialization
 
 On top of the JVM, to get an instance is easy:
@@ -115,9 +135,7 @@ val s = Scheduler(
 )
 ```
 
-### Usage 
-
-#### Immediate execution
+### Immediate execution
 
 In addition to the plain `execute(Runnable)` inherited from
 `ExecutionContext`, you also have a variant called `scheduleOnce` that
@@ -144,7 +162,7 @@ val task = s.scheduleOnce(new Runnable {
 task.cancel()
 ```
 
-#### Delayed execution
+### Delayed execution
 
 You can also schedule units of computation with a delay,
 having this signature:
@@ -171,7 +189,7 @@ The above schedules a computation to run after 1 second since now. The
 returned token is a `Cancelable` that can be used to cancel the
 pending execution.
 
-#### Repeated execution, either with fixed delay, or at a fixed rate
+### Repeated execution, either with fixed delay, or at a fixed rate
 
 We've got the following methods:
 
@@ -209,3 +227,21 @@ The above will print `"Hello world"` after 1 second (the initial
 delay) and then every 2 seconds after that. Successive executions of a
 task scheduled with `scheduleAtFixedRate()` or of
 `scheduleWithFixedDelay()` do NOT overlap.
+
+### Parametrized Time
+
+The `Scheduler` comes with a `currentTimeMillis`, to be used for measuring time, 
+instead of using `System.currentTimeMillis` directly.
+
+This is because we can then control what the business logic sees. And for example
+we can have a [TestScheduler](https://github.com/monifu/scalax/blob/v0.3/scheduler/shared/src/main/scala/scalax/concurrent/schedulers/TestScheduler.scala) that can simulate the passing of time and that 
+allows us to test delays with precision and that works both 
+on top of the JVM and on top of Scala.js:
+
+```scala
+val s = TestScheduler()
+s.scheduleOnce(1, TimeUnit.HOURS, 
+  new Runnable { def run() = println("Enough!") })
+
+s.tick(1.hour) // should print "Enough!"
+```

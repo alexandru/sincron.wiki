@@ -176,7 +176,7 @@ trait Scheduler {
 Sample:
 
 ```scala
-import monifu.concurrent.Scheduler.{global => s}
+import scalax.concurrent.Scheduler.{global => s}
 
 val task = s.scheduleOnce(1, TimeUnit.SECONDS,
   new Runnable { def run() = println("Hello!") })

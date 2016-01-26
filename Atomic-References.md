@@ -9,27 +9,24 @@ One such example are the atomic references provided in
 package. This project is an attempt at improving these types for daily
 usage.
 
-### Providing a Common interface
+## Providing a Common interface
 
 So you have
 [j.u.c.a.AtomicReference<V>](http://docs.oracle.com/javase/6/docs/api/java/util/concurrent/atomic/AtomicReference.html),
 [j.u.c.a.AtomicInteger](http://docs.oracle.com/javase/6/docs/api/java/util/concurrent/atomic/AtomicInteger.html),
 [j.u.c.a.AtomicLong](http://docs.oracle.com/javase/6/docs/api/java/util/concurrent/atomic/AtomicLong.html)
 and
-[j.u.c.a.AtomicBoolean](http://docs.oracle.com/javase/6/docs/api/java/util/concurrent/atomic/AtomicLong.html). 
+[j.u.c.a.AtomicBoolean](http://docs.oracle.com/javase/6/docs/api/java/util/concurrent/atomic/AtomicLong.html).
 The reason why `AtomicReference<V>` does not suffice is because
 compare-and-set works with reference equality, not structural equality
 like it happens with primitives. So you cannot simply box an integer
 and use it safely, plus you've got the whole boxing/unboxing overhead.
 
 One problem is that all of these classes do not share a common
-interface and there's no reason for why they shouldn't. See the
-[Atomic[T]](https://github.com/monifu/scalax/blob/v0.3/atomic/jvm/src/main/scala/scalax/concurrent/atomic/Atomic.scala), 
-[AtomicNumber[T]](https://github.com/monifu/scalax/blob/v0.3/atomic/jvm/src/main/scala/scalax/concurrent/atomic/AtomicNumber.scala) 
-and [BlockableAtomic[T]](https://github.com/monifu/scalax/blob/v0.3/atomic/jvm/src/main/scala/scalax/concurrent/atomic/BlockableAtomic.scala) traits.
+interface and there's no reason for why they shouldn't.
 
 ```scala
-import scalax.concurrent.atomic.Atomic
+import org.sincron.atomic._
 
 val refInt1: Atomic[Int] = Atomic(0)
 val refInt2: AtomicInt = Atomic(0)
@@ -54,40 +51,53 @@ In Scala, thanks to the
 [Numeric[T]](http://www.scala-lang.org/api/current/index.html#scala.math.Numeric)
 type-class, we can do this:
 
-```scala 
-scala> import scalax.concurrent.atomic.Atomic
+```scala
+val ref = Atomic(BigInt(1))
+// ref: org.sincron.atomic.AtomicNumberAny[scala.math.BigInt] = org.sincron.atomic.AtomicNumberAny@107ca373
 
-scala> val ref = Atomic(BigInt(1))
+// now we can increment a BigInt
+ref.incrementAndGet()
+// res4: scala.math.BigInt = 2
 
-scala> ref.incrementAndGet()
-res0: scala.math.BigInt = 2
+// or adding to it another value
+ref.addAndGet(BigInt("329084291234234"))
+// res6: scala.math.BigInt = 329084291234236
+```
 
-scala> ref.addAndGet(BigInt("329084291234234"))
-res1: scala.math.BigInt = 329084291234236
+But then if we have a type that isn't a number:
+```scala
+val string = Atomic("hello")
+```
 
-scala> val ref = Atomic("hello")
-ref: scalax.concurrent.atomic.AtomicAny[String] = Atomic(hello)
-
-scala> ref.incrementAndGet()
-<console>:12: error: value incrementAndGet is not a member of scalax.concurrent.atomic.AtomicAny[String]
-              ref.incrementAndGet
-                  ^
+Trying to apply numeric operations will of course fail:
+```scala
+scala> string.incrementAndGet()
+<console>:16: error: value incrementAndGet is not a member of org.sincron.atomic.AtomicAny[String]
+       string.incrementAndGet()
+              ^
 ```
 
 ### Support for Other Primitives (Float, Double, Short, Char, Byte)
 
-Here's a common gotcha with Java's `AtomicReference<V>`:
+Here's a common gotcha with Java's `AtomicReference<V>`. Suppose
+we've got this atomic:
 
 ```scala
-scala> import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.atomic.AtomicReference
+// import java.util.concurrent.atomic.AtomicReference
 
-scala> val ref = new AtomicReference(0.0)
-ref: java.util.concurrent.atomic.AtomicReference[Double] = 0.0
-
-scala> ref.compareAndSet(0.0, 100.0)
-res0: Boolean = false
+val ref = new AtomicReference(0.0)
+// ref: java.util.concurrent.atomic.AtomicReference[Double] = 0.0
 ```
+
+The unexpected happens on `compareAndSet`:
+
+```scala
+val isSuccess = ref.compareAndSet(0.0, 100.0)
+// isSuccess: Boolean = false
+```
+
+
 
 Calling `compareAndSet` fails because when using `AtomicReference<V>`
 the equality comparison is done by reference and it doesn't work for
@@ -105,38 +115,23 @@ with special care to handle overflows correctly. All this is done to avoid boxin
 for performance reasons.
 
 ```scala
-scala> import scalax.concurrent.atomic.Atomic
+val ref = Atomic(0.0)
+// ref: org.sincron.atomic.AtomicDouble = org.sincron.atomic.AtomicDouble@34ee278
 
-scala> val ref = Atomic(0.0)
-ref: scalax.concurrent.atomic.AtomicDouble = Atomic(0.0)
+ref.compareAndSet(0.0, 100.0)
+// res9: Boolean = true
 
-scala> ref.compareAndSet(0.0, 100.0)
-res0: Boolean = true
+ref.incrementAndGet()
+// res10: Double = 101.0
 
-scala> ref.incrementAndGet
-res1: Double = 101.0
+val ref = Atomic('a')
+// ref: org.sincron.atomic.AtomicChar = org.sincron.atomic.AtomicChar@388862eb
 
-scala> val ref = Atomic('a')
-ref: scalax.concurrent.atomic.AtomicChar = Atomic(a)
+ref.incrementAndGet()
+// res11: Char = b
 
-scala> ref.incrementAndGet
-res2: Char = b
-
-scala> ref.incrementAndGet
-res3: Char = c
-```
-
-Even when boxing a number inside a generic `AtomicNumberAny` (that makes use of
-the `Numeric[T]` type-class from Scala's standard library, using a plain `j.u.c.a.AtomicReference[T]` 
-internally), the above gotcha doesn't happen, as the implementation of `AtomicNumberAny` is built
-to encounter the autoboxing effects:
-
-```scala
-scala> val ref: Atomic[Double] = AtomicNumberAny(0.0)
-ref: scalax.concurrent.atomic.Atomic[Double] = scalax.concurrent.atomic.AtomicNumberAny@7b221307
-
-scala> ref.compareAndSet(0, 100)
-res0: Boolean = true
+ref.incrementAndGet()
+// res12: Char = c
 ```
 
 ### Common Pattern: Loops for Transforming the Value
@@ -152,13 +147,13 @@ import java.util.concurrent.atomic.AtomicReference
 def pushElementAndGet[T <: AnyRef, U <: T](ref: AtomicReference[Queue[T]], elem: U): Queue[T] = {
   var continue = true
   var update = null
-  
+
   while (continue) {
     var current: Queue[T] = ref.get()
     var update = current.enqueue(elem)
     continue = !ref.compareAndSet(current, update)
   }
-  update  
+  update
 }
 ```
 
@@ -167,78 +162,44 @@ This is such a common pattern. Taking a page from the wonderful
 can simply do this:
 
 ```scala
-scala> val ref = Atomic(Queue.empty[String])
-ref: AtomicAny[immutable.Queue[String]] = Atomic(Queue())
+val ref = Atomic(Queue.empty[String])
+// ref: org.sincron.atomic.AtomicAny[scala.collection.immutable.Queue[String]] = org.sincron.atomic.AtomicAny@4bbffa0d
 
-scala> ref.transformAndGet(_.enqueue("hello"))
-res: immutable.Queue[String] = Queue(hello)
+// Transforms the value and returns the update
+ref.transformAndGet(_.enqueue("hello"))
+// res15: scala.collection.immutable.Queue[String] = Queue(hello)
 
-scala> ref.transformAndGet(_.enqueue("world"))
-res: immutable.Queue[String] = Queue(hello, world)
+// Transforms the value and returns the current one
+ref.getAndTransform(_.enqueue("world"))
+// res17: scala.collection.immutable.Queue[String] = Queue(hello)
 
-scala> ref.transformAndExtract(_.dequeue)
-res: String = hello
+// We can be specific about what we want extracted as a result
+ref.transformAndExtract { current =>
+  val (result, update) = current.dequeue
+  (result, update)
+}
+// res19: String = hello
 
-scala> ref.transformAndExtract(_.dequeue)
-res: String = world
+// Or the shortcut, because it looks so good
+ref.transformAndExtract(_.dequeue)
+// res21: String = world
 ```
 
 Voilà, you now have a concurrent, thread-safe and non-blocking Queue. You can do this
 for whatever persistent data-structure you want.
 
-### Common-pattern: Block the thread until progress is possible
+NOTE: the transform methods are implemented using Scala macros, so 
+you get zero overhead by using them.
 
-This line of code blocks the thread until the `compareAndSet` operation succeeds.
-```scala
-ref.waitForCompareAndSet("hello", "world")
-```
+## Scala.js support for targeting Javascript
 
-You can also specify a timeout:
-```scala
-scala> import concurrent.duration._
-import concurrent.duration._
-
-scala> ref.waitForCompareAndSet("hello", "world", 1.second)
-java.util.concurrent.TimeoutException
-	at scalax.concurrent.atomic.BlockableAtomic$.timeoutCheck(BlockableAtomic.scala:156)
-	at scalax.concurrent.atomic.BlockableAtomic$class.waitForCompareAndSet(BlockableAtomic.scala:56)
-```
-
-You can also block the thread waiting for a certain value:
-```scala
-ref.waitForValue("world")
-```
-
-And of course you can specify a timeout:
-```scala
-scala> ref.waitForValue("hello", 1.second)
-java.util.concurrent.TimeoutException
-	at scalax.concurrent.atomic.BlockableAtomic$.timeoutCheck(BlockableAtomic.scala:156)
-```
-
-You can block the thread waiting for a callback receiving the persisted value to become true:
-```scala
-ref.waitForCondition(_.contains("wor"))
-```
-
-And of course you can specify a timeout:
-```scala
-scala> ref.waitForCondition(1.second)(_.contains("hell"))
-java.util.concurrent.TimeoutException
-	at scalax.concurrent.atomic.BlockableAtomic$.timeoutCheck(BlockableAtomic.scala:156)
-```
-
-All these blocking calls are also interruptible, throwing an `InterruptedException` in case that happened.
-
-## Scala.js support for targetting Javascript
-
-These atomic references are also cross-compiled to [Scala.js](http://www.scala-js.org/) 
-for targetting Javascript engines, because:
+These atomic references are also cross-compiled to [Scala.js](http://www.scala-js.org/)
+for targeting Javascript engines, because:
 
 - it's a useful way of boxing mutable variables, in case you need to box
 - it's a building block for doing synchronization, so useful for code that you want cross-compiled
 - because mutability doesn't take *time* into account and `compareAndSet` does, atomic references and
-  `compareAndSet` in particular is also useful in a non-multi-threaded / asynchronous environment 
+  `compareAndSet` in particular is also useful in a non-multi-threaded / asynchronous environment
 
 What isn't supported on top of Scala.js / Javascript:
 
@@ -249,26 +210,26 @@ What isn't supported on top of Scala.js / Javascript:
 ## Efficiency
 
 Atomic references are low-level primitives for concurrency and because
-of that any extra overhead is unacceptable. 
+of that any extra overhead is unacceptable.
 
-### Boxing / Unboxing 
+### Boxing / Unboxing
 
 Working with a common `Atomic[T]` interface implies
 boxing/unboxing of primitives. This is why the constructor for atomic references always returns the most
 specialized version, as to avoid boxing and unboxing:
 
 ```scala
-scala> val ref = Atomic(1)
-ref: scalax.concurrent.atomic.AtomicInt = AtomicInt(1)
+val ref = Atomic(1)
+// ref: org.sincron.atomic.AtomicInt = AtomicInt(1)
 
-scala> val ref = Atomic(1L)
-ref: scalax.concurrent.atomic.AtomicLong = AtomicLong(1)
+val ref = Atomic(1L)
+// ref: org.sincron.atomic.AtomicLong = AtomicLong(1)
 
-scala> val ref = Atomic(true)
-ref: scalax.concurrent.atomic.AtomicBoolean = AtomicBoolean(true)
+val ref = Atomic(true)
+// ref: org.sincron.atomic.AtomicBoolean = AtomicBoolean(true)
 
-scala> val ref = Atomic("")
-ref: scalax.concurrent.atomic.AtomicAny[String] = scalax.concurrent.atomic.AtomicAny@1b1ce484
+val ref = Atomic("")
+// ref: org.sincron.atomic.AtomicAny[String] = org.sincron.atomic.AtomicAny@22a7f419
 ```
 
 Increments/decrements are done by going through the
@@ -277,30 +238,30 @@ provided implicit, but only for `AnyRef` types, such as BigInt and
 BigDecimal. For Scala's primitives the logic has been optimized to bypass
 `Numeric[T]`.
 
-### Code duplication
-
-All classes are final, to avoid the resolution overhead of virtual methods. The 
-[AtomicBuilder](https://github.com/monifu/scalax/tree/v0.3/atomic/jvm/src/main/scala/scalax/concurrent/atomic/AtomicBuilder.scala) mechanism
-for constructing references, means that you can let the compiler infer the most efficient atomic reference type
-for the values you want, also avoiding the overhead associated with polymorphism.
-
-In order to avoid overhead, there's some code-duplication going on,
-therefore the code itself is not very DRY. 
-Thankfully we can test it in bulk, thanks to the shared interfaces.
-
 ### Cache-padded versions for avoiding the false sharing problem
 
-In order to reduce cache contention, cache-padded versions for all Atomic classes are provided in the
-[scalax.concurrent.atomic.padded](https://github.com/monifu/scalax/tree/v0.3/atomic/jvm/src/main/scala/scalax/concurrent/atomic/padded/) package.
-
-For reference on what that means, see:
+In order to reduce cache contention, cache-padded versions for all Atomic
+classes are provided. For reference on what that means, see:
 
 - http://mail.openjdk.java.net/pipermail/hotspot-dev/2012-November/007309.html
 - http://openjdk.java.net/jeps/142
 
-To use the cache-padded versions, you need to import stuff from the `padded` sub-package:
+To use the cache-padded versions, you need to override the default `PaddingStrategy`:
 
 ```scala
-import scalax.concurrent.atomic.padded.Atomic
+// Applies padding to the left of the value for a cache line of 64 bytes
+import org.sincron.atomic.PaddingStrategy.Implicits.Left64
 val ref = Atomic(1)
+
+// In case you want to avoid using implicits
+val ref = Atomic.withPadding(1, Left64)
 ```
+
+The strategies available are:
+
+- `NoPadding`: doesn't apply any padding, the default
+- `Left64`: applies padding to the left of the value, for a cache line of 64 bytes
+- `Right64`: applies padding to the right of the value, for a cache line of 64 bytes
+- `LeftRight64`: applies padding to both the left and the right, for a cache line of 128 bytes
+
+And now you can join the folks that have mechanical sympathy :-P

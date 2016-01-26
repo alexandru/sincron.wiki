@@ -267,6 +267,6 @@ The strategies available are:
 - `NoPadding`: doesn't apply any padding, the default
 - `Left64`: applies padding to the left of the value, for a cache line of 64 bytes
 - `Right64`: applies padding to the right of the value, for a cache line of 64 bytes
-- `LeftRight64`: applies padding to both the left and the right, for a cache line of 128 bytes
+- `LeftRight128`: applies padding to both the left and the right, for a cache line of 128 bytes
 
 And now you can join the folks that have mechanical sympathy :-P

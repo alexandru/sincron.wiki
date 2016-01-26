@@ -206,6 +206,17 @@ for targeting Javascript engines, because:
 Atomic references are low-level primitives for concurrency and because
 of that any extra overhead is unacceptable.
 
+### Macros
+
+When you do this:
+
+```scala
+val atomic = Atomic(10)
+atomic.transformAndGet(x => x + 1)
+```
+
+The builder that gives you the atomic reference is a macro and has no boxing overhead. The `transformAndGet` method is a macro as well, inlining the provided anonymous function to avoid the *inlining problem*.
+
 ### Boxing / Unboxing
 
 Working with a common `Atomic[T]` interface implies

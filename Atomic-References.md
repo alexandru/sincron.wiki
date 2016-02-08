@@ -53,7 +53,7 @@ type-class, we can do this:
 
 ```scala
 val ref = Atomic(BigInt(1))
-// ref: org.sincron.atomic.AtomicNumberAny[scala.math.BigInt] = org.sincron.atomic.AtomicNumberAny@51279f70
+// ref: org.sincron.atomic.AtomicNumberAny[scala.math.BigInt] = org.sincron.atomic.AtomicNumberAny@248a1241
 
 // now we can increment a BigInt
 ref.incrementAndGet()
@@ -116,7 +116,7 @@ for performance reasons.
 
 ```scala
 val ref = Atomic(0.0)
-// ref: org.sincron.atomic.AtomicDouble = org.sincron.atomic.AtomicDouble@9ab8d10
+// ref: org.sincron.atomic.AtomicDouble = org.sincron.atomic.AtomicDouble@38b899fb
 
 ref.compareAndSet(0.0, 100.0)
 // res9: Boolean = true
@@ -125,7 +125,7 @@ ref.incrementAndGet()
 // res10: Double = 101.0
 
 val ref = Atomic('a')
-// ref: org.sincron.atomic.AtomicChar = org.sincron.atomic.AtomicChar@20c81c3e
+// ref: org.sincron.atomic.AtomicChar = org.sincron.atomic.AtomicChar@57e4b34
 
 ref.incrementAndGet()
 // res11: Char = b
@@ -163,7 +163,7 @@ can simply do this:
 
 ```scala
 val ref = Atomic(Queue.empty[String])
-// ref: org.sincron.atomic.AtomicAny[scala.collection.immutable.Queue[String]] = org.sincron.atomic.AtomicAny@3219d5c7
+// ref: org.sincron.atomic.AtomicAny[scala.collection.immutable.Queue[String]] = org.sincron.atomic.AtomicAny@3471144a
 
 // Transforms the value and returns the update
 ref.transformAndGet(_.enqueue("hello"))
@@ -188,7 +188,7 @@ ref.transformAndExtract(_.dequeue)
 Voilà, you now have a concurrent, thread-safe and non-blocking Queue. You can do this
 for whatever persistent data-structure you want.
 
-NOTE: the transform methods are implemented using Scala macros, so 
+NOTE: the transform methods are implemented using Scala macros, so
 you get zero overhead by using them.
 
 ## Scala.js support for targeting Javascript
@@ -200,12 +200,6 @@ for targeting Javascript engines, because:
 - it's a building block for doing synchronization, so useful for code that you want cross-compiled
 - because mutability doesn't take *time* into account and `compareAndSet` does, atomic references and
   `compareAndSet` in particular is also useful in a non-multi-threaded / asynchronous environment
-
-What isn't supported on top of Scala.js / Javascript:
-
-- blocking methods aren't supported since the semantics aren't possible (fret not, the compiler will not
-  let you use them since they are missing)
-- cache padded versions, since they make no sense in Javascript
 
 ## Efficiency
 
@@ -229,7 +223,7 @@ val ref = Atomic(true)
 // ref: org.sincron.atomic.AtomicBoolean = AtomicBoolean(true)
 
 val ref = Atomic("")
-// ref: org.sincron.atomic.AtomicAny[String] = org.sincron.atomic.AtomicAny@3968bdf9
+// ref: org.sincron.atomic.AtomicAny[String] = org.sincron.atomic.AtomicAny@2c91fd2c
 ```
 
 Increments/decrements are done by going through the

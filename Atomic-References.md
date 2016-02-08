@@ -53,7 +53,7 @@ type-class, we can do this:
 
 ```scala
 val ref = Atomic(BigInt(1))
-// ref: org.sincron.atomic.AtomicNumberAny[scala.math.BigInt] = org.sincron.atomic.AtomicNumberAny@107ca373
+// ref: org.sincron.atomic.AtomicNumberAny[scala.math.BigInt] = org.sincron.atomic.AtomicNumberAny@51279f70
 
 // now we can increment a BigInt
 ref.incrementAndGet()
@@ -116,7 +116,7 @@ for performance reasons.
 
 ```scala
 val ref = Atomic(0.0)
-// ref: org.sincron.atomic.AtomicDouble = org.sincron.atomic.AtomicDouble@34ee278
+// ref: org.sincron.atomic.AtomicDouble = org.sincron.atomic.AtomicDouble@9ab8d10
 
 ref.compareAndSet(0.0, 100.0)
 // res9: Boolean = true
@@ -125,7 +125,7 @@ ref.incrementAndGet()
 // res10: Double = 101.0
 
 val ref = Atomic('a')
-// ref: org.sincron.atomic.AtomicChar = org.sincron.atomic.AtomicChar@388862eb
+// ref: org.sincron.atomic.AtomicChar = org.sincron.atomic.AtomicChar@20c81c3e
 
 ref.incrementAndGet()
 // res11: Char = b
@@ -163,7 +163,7 @@ can simply do this:
 
 ```scala
 val ref = Atomic(Queue.empty[String])
-// ref: org.sincron.atomic.AtomicAny[scala.collection.immutable.Queue[String]] = org.sincron.atomic.AtomicAny@4bbffa0d
+// ref: org.sincron.atomic.AtomicAny[scala.collection.immutable.Queue[String]] = org.sincron.atomic.AtomicAny@3219d5c7
 
 // Transforms the value and returns the update
 ref.transformAndGet(_.enqueue("hello"))
@@ -201,21 +201,16 @@ for targeting Javascript engines, because:
 - because mutability doesn't take *time* into account and `compareAndSet` does, atomic references and
   `compareAndSet` in particular is also useful in a non-multi-threaded / asynchronous environment
 
+What isn't supported on top of Scala.js / Javascript:
+
+- blocking methods aren't supported since the semantics aren't possible (fret not, the compiler will not
+  let you use them since they are missing)
+- cache padded versions, since they make no sense in Javascript
+
 ## Efficiency
 
 Atomic references are low-level primitives for concurrency and because
 of that any extra overhead is unacceptable.
-
-### Macros
-
-When you do this:
-
-```scala
-val atomic = Atomic(10)
-atomic.transformAndGet(x => x + 1)
-```
-
-The builder that gives you the atomic reference is a macro and has no boxing overhead. The `transformAndGet` method is a macro as well, inlining the provided anonymous function to avoid the *inlining problem*.
 
 ### Boxing / Unboxing
 
@@ -234,7 +229,7 @@ val ref = Atomic(true)
 // ref: org.sincron.atomic.AtomicBoolean = AtomicBoolean(true)
 
 val ref = Atomic("")
-// ref: org.sincron.atomic.AtomicAny[String] = org.sincron.atomic.AtomicAny@22a7f419
+// ref: org.sincron.atomic.AtomicAny[String] = org.sincron.atomic.AtomicAny@3968bdf9
 ```
 
 Increments/decrements are done by going through the
@@ -254,12 +249,14 @@ classes are provided. For reference on what that means, see:
 To use the cache-padded versions, you need to override the default `PaddingStrategy`:
 
 ```scala
-// Applies padding to the left of the value for a cache line of 64 bytes
-import org.sincron.atomic.PaddingStrategy.Implicits.Left64
-val ref = Atomic(1)
+import org.sincron.atomic.PaddingStrategy.{Left64, LeftRight256}
 
-// In case you want to avoid using implicits
+// Applies padding to the left of the value for a cache line of 64 bytes
 val ref = Atomic.withPadding(1, Left64)
+
+// Applies padding both to the left and the right of the value for
+// a total object size of at least 256 bytes
+val ref = Atomic.withPadding(1, LeftRight256)
 ```
 
 The strategies available are:
@@ -267,6 +264,9 @@ The strategies available are:
 - `NoPadding`: doesn't apply any padding, the default
 - `Left64`: applies padding to the left of the value, for a cache line of 64 bytes
 - `Right64`: applies padding to the right of the value, for a cache line of 64 bytes
-- `LeftRight128`: applies padding to both the left and the right, for a cache line of 128 bytes
+- `LeftRight64`: applies padding to both the left and the right, for a cache line of 128 bytes
+- `Left128`: applies padding to the left of the value, for a cache line of 128 bytes
+- `Right128`: applies padding to the right of the value, for a cache line of 128 bytes
+- `LeftRight256`: applies padding to both the left and the right, for a cache line of 256 bytes
 
 And now you can join the folks that have mechanical sympathy :-P
